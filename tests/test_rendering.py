@@ -163,7 +163,7 @@ def test_an_r_ratio_that_agrees_with_its_basis_is_left_alone():
 
 
 def test_rules_version_is_rendered_not_taken_from_the_model():
-    assert RULES_VERSION == "RUCAM_DananBenichou1993_modified_sheet_v3"
+    assert RULES_VERSION == "RUCAM_DananBenichou1993_modified_sheet_v4"
     assessment, scored = _build()
     # The assessment schema forbids extra fields, so the model cannot supply one.
     with pytest.raises(Exception):
@@ -252,7 +252,7 @@ def test_omitting_rules_version_renders_the_v3_tag():
         model_name="test-model",
     )
     payload = extract_section_c_json(report)
-    assert payload["rules_version"] == "RUCAM_DananBenichou1993_modified_sheet_v3"
+    assert payload["rules_version"] == "RUCAM_DananBenichou1993_modified_sheet_v4"
 
 
 def test_placeholder_phrase_is_defused_without_changing_its_words():

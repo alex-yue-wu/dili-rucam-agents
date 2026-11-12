@@ -19,7 +19,7 @@ from dili_rucam_agents.validators.rucam_assessment import (
     r_ratio_disagreement,
 )
 
-RULES_VERSION = "RUCAM_DananBenichou1993_modified_sheet_v3"
+RULES_VERSION = "RUCAM_DananBenichou1993_modified_sheet_v4"
 
 NOT_REPORTED = "Not reported"
 

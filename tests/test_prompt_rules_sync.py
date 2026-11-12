@@ -31,15 +31,16 @@ from dili_rucam_agents.validators.rucam_assessment import (
 )
 from dili_rucam_agents.validators.rucam_json import ITEM_LEGAL_SCORES, InjuryPattern
 
-RULES_VERSION = "RUCAM_DananBenichou1993_modified_sheet_v3"
+RULES_VERSION = "RUCAM_DananBenichou1993_modified_sheet_v4"
 # A tag is retired, never reused: a score still carries the rules that produced
 # it, so a report tagged with one of these predates a change in those rules.
 RETIRED_RULES_VERSIONS = (
     "RUCAM_DananBenichou1993_modified_sheet_v1",
     "RUCAM_DananBenichou1993_modified_sheet_v2",
+    "RUCAM_DananBenichou1993_modified_sheet_v3",
 )
 _SHARED_CORE_RE = re.compile(
-    r"<!-- BEGIN SHARED RUCAM CORE v3.*?<!-- END SHARED RUCAM CORE v3 -->",
+    r"<!-- BEGIN SHARED RUCAM CORE .*?<!-- END SHARED RUCAM CORE -->",
     re.DOTALL,
 )
 _PROMPT_PATHS = (
@@ -98,7 +99,7 @@ def test_r_ratio_boundaries_are_stated_once_and_without_contradiction():
 
 def _output_region(text: str) -> str:
     """Everything after the frozen core: the model-facing contract and workflow."""
-    return text.split("<!-- END SHARED RUCAM CORE v3 -->", 1)[1]
+    return text.split("<!-- END SHARED RUCAM CORE -->", 1)[1]
 
 
 def _requested_object(text: str) -> dict:
@@ -328,3 +329,53 @@ def test_prompt_score_tables_match_the_resolver_constants():
         }
         assert documented_sections == dict(DAILYMED_SECTION_SCORES), name
 
+
+
+def test_the_version_note_says_what_v4_moved():
+    """A tag only buys attribution if the prompt says what changed under it."""
+    for name, text in _prompt_texts().items():
+        assert "v4 differs from v3 in two places" in text, name
+        assert "is not comparable with a v4 score" in text, name
+
+
+def test_item_4_states_the_whole_membership_test():
+    """Two readings of one discontinued co-drug split five analysts 2-3.
+
+    On case 27747729 the suspect drug was enoxaparin and the co-drug a heparin
+    drip stopped when the enoxaparin began, four days before onset. Two analysts
+    applied the printed window -- stopped well inside 15 days, so concomitant --
+    and scored -2 for a known hepatotoxic co-drug. Two reasoned that heparin had
+    been discontinued and was therefore not concomitant at all, and scored 0.
+    Three of the five quoted "he had taken no medications" over a drip the same
+    bundle describes being given, which is a statement about home medication
+    before admission and not about the lookback window.
+
+    The two dates were always the whole test. They were just not written as the
+    whole test, and nothing in the sheet told an analyst which way either
+    reading goes.
+    """
+    for name, text in _prompt_texts().items():
+        assert "Those two dates are the whole membership test." in text, name
+        assert "**Discontinuation before onset does not remove a co-drug.**" in text, name
+        assert (
+            "**A drug first started after `onset_date` is not a concomitant "
+            "drug at all.**"
+        ) in text, name
+        assert "**A named drug outranks a blanket negative.**" in text, name
+        # Continuation is not readministration, so it does not clear a co-drug.
+        assert (
+            "a co-drug that was never stopped has not been\n  readministered"
+        ) in text, name
+
+
+def test_appendix_b_resolves_the_item_4_boundaries():
+    for name, text in _prompt_texts().items():
+        appendix_b = text.split("## APPENDIX B", 1)[1].split("## APPENDIX C", 1)[0]
+        for row in (
+            "stopped 4 days before onset, <= 15 -> concomitant",
+            "item 4 = **-2**, not 0",
+            "the blanket statement does not remove it",
+            "outside the window -> not concomitant",
+            "not readministered -> stays in consideration",
+        ):
+            assert row in appendix_b, f"{name} omits the item 4 row {row!r}"

@@ -37,11 +37,11 @@ You must:
 
 ---
 
-<!-- BEGIN SHARED RUCAM CORE v3 -- byte-identical in every prompt variant; edit all variants together (enforced by tests/test_prompt_rules_sync.py) -->
+<!-- BEGIN SHARED RUCAM CORE -- byte-identical in every prompt variant; edit all variants together (enforced by tests/test_prompt_rules_sync.py) -->
 
 # RUCAM RULES VERSION (MUST USE)
 
-rules_version: **RUCAM_DananBenichou1993_modified_sheet_v3**
+rules_version: **RUCAM_DananBenichou1993_modified_sheet_v4**
 
 This version pins the Danan & Bénichou 1993 scoring sheet together with the
 determinism conventions in section 0, the lab-selection and ULN rules in
@@ -49,6 +49,18 @@ Appendix A, and the worked boundary cases in Appendix B. The clinical rungs and
 their point values are unchanged from the 1993 sheet. Section 0 only fixes how
 borderline and incompletely reported cases resolve, so that two analysts reading
 the same case bundle reach the same score.
+
+v4 differs from v3 in two places, both of which can move a score. Item 4's
+membership test is now stated exhaustively: a co-drug stopped inside the
+lookback window stays concomitant however it came to be stopped, a drug first
+started after `onset_date` is excluded on that window rather than on the
+readministration rule, and a drug the bundle names outranks a blanket "no
+medications" statement. Item 5's score is computed from the Group I / Group II
+checklist in the same reply instead of being taken as stated, so a checklist
+and a stated score that disagree resolve to the checklist; the arithmetic is
+the sheet's own steps 2-5 and is itself unchanged. A v3 score on a case with a
+discontinued co-drug, a blanket medication denial, or a stated item 5 score off
+its own checklist is not comparable with a v4 score.
 
 v3 differs from v2 in exactly one rule: latency from a dose of the suspect drug
 is numbered from 1, so the calendar day of the dose is Day 1 (D2). Item 1's day
@@ -312,13 +324,31 @@ in a window that could cause this event: started on or before `onset_date`, and
 not stopped more than 15 days (hepatocellular) / 30 days (cholestatic/mixed)
 before `onset_date`.
 
+Those two dates are the whole membership test. In particular:
+
+- **Discontinuation before onset does not remove a co-drug.** A co-drug stopped
+  on or after the lookback cut-off is concomitant whatever the reason it was
+  stopped, the suspect drug having replaced it included. That it "had already
+  been discontinued" is not a ground for scoring **0**.
+- **A drug first started after `onset_date` is not a concomitant drug at all.**
+  Exclude it on this window, never on the readministration rule below.
+- **A named drug outranks a blanket negative.** A statement such as "he had
+  taken no medications" covers the drugs it was asked about, which is usually
+  home medication before admission, and does not remove a drug the bundle
+  documents being given. Where the bundle both states no medications and names
+  a drug taken in the window, that drug is concomitant.
+
+For the rungs below:
+
 - "Compatible or suggestive time to onset" means applying item 1's bands to that
   co-drug would score >= +1.
 - "Known hepatotoxic" means that co-drug's own entry in
   `hepatotoxicity_evidence` scores +1 or +2 (Appendix C); with no entry for it,
   that it would itself reach rung +1 or +2 of item 6.
 - A co-drug later **readministered without recurrence** of the liver injury is
-  removed from consideration in this item.
+  removed from consideration in this item. Readministration means stopped and
+  then given again; a co-drug that was never stopped has not been
+  readministered, however long it was continued without further injury.
 
 Score the **single worst** remaining co-drug, never a sum:
 
@@ -523,6 +553,11 @@ These are the resolutions this rules version requires. Follow them exactly.
 | One name matches two DILIrank rows scoring +1 and +2 | D4 -> **+1** |
 | No entry for the suspect drug, bundle quotes no labelling | item 6 = **0** (C.4) |
 | Drug called a "well-recognised" cause, no entry and no labelling quote | item 6 = **0** (C.4) |
+| Co-drug stopped the day the suspect drug started; onset Day 5, hepatocellular | stopped 4 days before onset, <= 15 -> concomitant |
+| Same co-drug, known hepatotoxic, item 1 bands would score +2 for it | item 4 = **-2**, not 0 |
+| Bundle says "he had taken no medications" and names a drip given before onset | the drip is concomitant; the blanket statement does not remove it |
+| Co-drug first given the day after `onset_date` | outside the window -> not concomitant |
+| Co-drug continued throughout, no further injury, never stopped | not readministered -> stays in consideration |
 
 ## APPENDIX C -- THE ITEM 6 EVIDENCE BLOCK
 
@@ -610,7 +645,7 @@ In the fallback your own recollection of the literature is **not** evidence: wit
 no labelling quote and no citation in the bundle the rung is **0**. Name which of
 the three conditions applied in SECTION A.
 
-<!-- END SHARED RUCAM CORE v3 -->
+<!-- END SHARED RUCAM CORE -->
 
 ---
 
@@ -757,8 +792,8 @@ Fixed by code, not yours to emit:
 
 - the total and the category: code sums your seven item scores and derives the
   category from the table, so write neither
-- the rules tag, rules_version: **RUCAM_DananBenichou1993_modified_sheet_v3**.
-  Code writes `"rules_version": "RUCAM_DananBenichou1993_modified_sheet_v3"` into
+- the rules tag, rules_version: **RUCAM_DananBenichou1993_modified_sheet_v4**.
+  Code writes `"rules_version": "RUCAM_DananBenichou1993_modified_sheet_v4"` into
   the report, and it is not a key of your object
 - whether a quote was verified against the case bundle
 

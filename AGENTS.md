@@ -244,8 +244,26 @@ Strict JSON with injury pattern, R-ratio, itemized scores, total score, and cate
   for the whole report on a reasoning model, where it also covers hidden
   reasoning tokens. A cut-off reply is reported as a truncation, not as a missing
   section, and the one escalation that follows it runs with a wider budget.
-- `rules_version` is `RUCAM_DananBenichou1993_modified_sheet_v3`, and the frozen
-  rules core in both prompts is unchanged by the roster refactor.
+- `rules_version` is `RUCAM_DananBenichou1993_modified_sheet_v4`. A tag is
+  retired, never reused, and the prompt itself records what each bump moved, so
+  a score always carries the rules that produced it. v4 covers two changes, both
+  of which can move a score: item 5's derivation above, and item 4's membership
+  test below. The frozen core is delimited by `<!-- BEGIN SHARED RUCAM CORE -->`
+  and `<!-- END SHARED RUCAM CORE -->`, whose labels no longer carry a version
+  suffix -- a region label that has to be bumped in lockstep with the rules tag
+  buys nothing a diff of the region does not already show.
+- **Item 4's membership test is the two dates and nothing else.** A co-drug is
+  concomitant when it started on or before `onset_date` and was not stopped more
+  than 15 days (hepatocellular) / 30 days (cholestatic/mixed) before it. Three
+  readings that split the analysts are now written out: discontinuation before
+  onset does not remove a co-drug, however it came to be stopped; a drug first
+  started after onset is excluded on the window rather than on the
+  readministration rule; and a drug the bundle names outranks a blanket "no
+  medications" statement, which is evidence about home medication and not about
+  the window. Readministration means stopped and then given again, so a co-drug
+  continued throughout has not been readministered. Item 4's score is **not**
+  derived the way item 5's is: the reply carries no structured co-drug
+  checklist, only prose, so there is nothing to compute a rung from.
 - Latency from a dose of the suspect drug is numbered from 1: the calendar day of
   the dose is Day 1, so an onset on the day of the dose lands on a printed rung
   of item 1 instead of falling off the sheet as day 0. Elapsed-day durations that
