@@ -176,10 +176,24 @@ The model returns one JSON object; Python renders Sections A, B and C. The
 model supplies neither `total_score` nor `category`: code computes both from
 the seven item scores.
 
-**Item 5's score is derived too**, from the Group I / Group II checklist the
-same reply carries, because steps 2-5 of its printed procedure are arithmetic
-over that checklist and nothing else: `g1 = 6` with both Group II categories
-ruled out is +2, `g1 = 6` alone is +1, 5 or 4 is 0, and 3 or fewer is -2. The
+**Item 5 excludes a cause unless the bundle documents it as present.** The
+item asks whether another explanation is in play, not whether a test was run,
+so a cause the case says nothing about is excluded. The retired rule asked for
+a specific negative per cause and held that silence is not exclusion, which
+needed a fresh ruling for every way a report can phrase an absence --
+unquantified alcohol, an ultrasound silent on the ducts, two of three
+herpesviruses tested -- and each of those split the analysts on one case while
+every analyst quoted the same sentence. One principle replaced the rulings.
+`CauseStatus` still records `ruled_out` apart from `not_documented` even though
+the counting treats them alike: a finished run therefore stays re-scorable
+under the stricter reading without calling any model again, because the
+per-cause statuses carry more than the counting rule consumes.
+
+**Item 5's score is derived**, from the Group I / Group II checklist the same
+reply carries, because steps 2-5 of its printed procedure are arithmetic over
+that checklist and nothing else. `g1` counts the Group I causes not documented
+present and `g2` is true while neither Group II category is: `g1 = 6` with
+`g2` is +2, `g1 = 6` alone is +1, 5 or 4 is 0, and 3 or fewer is -2. The
 judgement stays the model's -- it decides each cause's status. Step 1's -3 rung
 needs a cause to be *a highly probable explanation* of the injury, which the
 eight statuses cannot express, so a claimed -3 stands wherever some cause is
@@ -246,9 +260,12 @@ Strict JSON with injury pattern, R-ratio, itemized scores, total score, and cate
   section, and the one escalation that follows it runs with a wider budget.
 - `rules_version` is `RUCAM_DananBenichou1993_modified_sheet_v4`. A tag is
   retired, never reused, and the prompt itself records what each bump moved, so
-  a score always carries the rules that produced it. v4 covers two changes, both
-  of which can move a score: item 5's derivation above, and item 4's membership
-  test below. The frozen core is delimited by `<!-- BEGIN SHARED RUCAM CORE -->`
+  a score always carries the rules that produced it. v4 covers three changes,
+  each of which can move a score: item 5's exclusion principle and its
+  derivation above, and item 4's membership test below. Item 5's is the largest
+  -- it raises the item on any case with an incomplete cause workup, so a v4
+  total runs above the published RUCAM score the ground-truth step reads for
+  the same case. The frozen core is delimited by `<!-- BEGIN SHARED RUCAM CORE -->`
   and `<!-- END SHARED RUCAM CORE -->`, whose labels no longer carry a version
   suffix -- a region label that has to be bumped in lockstep with the rules tag
   buys nothing a diff of the region does not already show.

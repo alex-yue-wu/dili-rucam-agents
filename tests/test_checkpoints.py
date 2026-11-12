@@ -91,7 +91,8 @@ def assessment_json() -> str:
                 "notes_complete",
             )
         },
-        "item_5_causes": {**flags, "g1": 0},
+        # Every cause not_documented is g1 = 6 under v4: nothing is present.
+        "item_5_causes": {**flags, "g1": 6},
         **{
             item: {"score": 0, "data_status": "reported", "rationale": "because"}
             for item in ITEM_LEGAL_SCORES

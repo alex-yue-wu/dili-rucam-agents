@@ -71,7 +71,8 @@ def _assessment(**overrides) -> dict:
                 "notes_complete",
             )
         },
-        "item_5_causes": {**flags, "g1": 0},
+        # Every cause not_documented is g1 = 6 under v4: nothing is present.
+        "item_5_causes": {**flags, "g1": 6},
         **{item: _item(0) for item in ITEMS},
     }
     data.update(overrides)

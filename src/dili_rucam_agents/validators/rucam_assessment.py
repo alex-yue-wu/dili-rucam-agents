@@ -130,19 +130,29 @@ class ItemFiveCauses(_Strict):
 
     @property
     def group_ii_ruled_out(self) -> bool:
-        return (
-            self.underlying_disease is CauseStatus.RULED_OUT
-            and self.acute_viral_infection is CauseStatus.RULED_OUT
+        """True while neither Group II category is documented present."""
+        return not any(
+            getattr(self, name) is CauseStatus.PRESENT for name in GROUP_II_CAUSES
         )
 
     @model_validator(mode="after")
     def _g1_matches_flags(self) -> ItemFiveCauses:
+        """`g1` counts the Group I causes nothing in the case puts in play.
+
+        v4 excludes a cause unless the bundle documents it as present, so
+        `ruled_out` and `not_documented` both count here. The two statuses are
+        still recorded apart, because that is what lets a finished run be
+        re-scored under the stricter "a specific negative or nothing" reading
+        without calling any model a second time: the per-cause statuses carry
+        more than the counting rule consumes.
+        """
         counted = sum(
-            getattr(self, name) is CauseStatus.RULED_OUT for name in GROUP_I_CAUSES
+            getattr(self, name) is not CauseStatus.PRESENT for name in GROUP_I_CAUSES
         )
         if self.g1 != counted:
             raise ValueError(
-                f"g1 is {self.g1} but {counted} Group I causes are ruled_out"
+                f"g1 is {self.g1} but {counted} Group I causes are not "
+                "documented present"
             )
         return self
 

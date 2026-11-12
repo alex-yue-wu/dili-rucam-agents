@@ -334,7 +334,7 @@ def test_prompt_score_tables_match_the_resolver_constants():
 def test_the_version_note_says_what_v4_moved():
     """A tag only buys attribution if the prompt says what changed under it."""
     for name, text in _prompt_texts().items():
-        assert "v4 differs from v3 in two places" in text, name
+        assert "v4 differs from v3 in three places" in text, name
         assert "is not comparable with a v4 score" in text, name
 
 
@@ -379,3 +379,72 @@ def test_appendix_b_resolves_the_item_4_boundaries():
             "not readministered -> stays in consideration",
         ):
             assert row in appendix_b, f"{name} omits the item 4 row {row!r}"
+
+
+def test_item_5_excludes_a_cause_nothing_reports_as_present():
+    """One principle, in place of a ruling per shape of sentence.
+
+    v3 asked for a specific negative per cause and held that silence is not
+    exclusion. That needed a fresh ruling for every way a case report can
+    phrase the absence of a cause: "no history of alcohol abuse" with no intake
+    figure, an abdominal ultrasound reporting vessel patency and steatosis but
+    silent on the ducts, two of three herpesviruses tested. Each of those split
+    the analysts on the run of 2026-11-12, and in every instance the analysts
+    who disagreed had quoted the same sentence, so none of it was about
+    reading the case. The item asks whether another explanation is in play, so
+    only a positive answers it.
+    """
+    for name, text in _prompt_texts().items():
+        assert (
+            "**A cause is excluded unless the case bundle documents it as "
+            "present.**"
+        ) in text, name
+        assert "Only a positive blocks exclusion." in text, name
+        assert "| # | Cause | Counts as present when the bundle reports |" in text, name
+        assert "Count one for each that is **not** present" in text, name
+        assert (
+            "`g2` be true when neither Group II category is\ndocumented present"
+        ) in text, name
+        # The retired rule must be gone from both prompts, not just one.
+        assert (
+            'A cause counts as "ruled out" only when the case bundle contains a '
+            "specific"
+        ) not in text, name
+        assert "Counts as ruled out when the bundle reports" not in text, name
+
+
+def test_appendix_b_resolves_the_item_5_sentence_shapes():
+    for name, text in _prompt_texts().items():
+        appendix_b = text.split("## APPENDIX B", 1)[1].split("## APPENDIX C", 1)[0]
+        for row in (
+            "row 5 not present -> excluded (item 3 still scores 0)",
+            "nothing reports obstruction -> row 4 excluded",
+            "neither present -> II(b) excluded",
+            "considered is not present -> excluded",
+            "II(a) present -> `g2` false",
+            "none reported present -> g1 = 6",
+        ):
+            assert row in appendix_b, f"{name} omits the item 5 row {row!r}"
+        # The rows that stated the retired counting are gone.
+        assert "g1 = 3 -> **-2**" not in appendix_b, name
+        assert "g1 = 6, g2 false -> **+1**" not in appendix_b, name
+
+
+def test_item_3_still_wants_a_quantified_alcohol_intake():
+    """The two items read one sentence in opposite directions, deliberately.
+
+    "No history of alcohol abuse" excludes item 5's Group I row 5, because
+    nothing reports alcohol as present. It still scores 0 on item 3's alcohol
+    sub-item, because that rung needs intake at or above a threshold and this
+    sentence gives no figure. A reader who harmonises the two has broken one
+    of them.
+    """
+    for name, text in _prompt_texts().items():
+        assert (
+            '| "Moderate social drinking", unquantified | threshold not shown '
+            "-> **0** for the alcohol sub-item |"
+        ) in text, name
+        assert (
+            "| Alcoholism | intake at or above the item-3 threshold, or "
+            "alcoholic liver disease diagnosed |"
+        ) in text, name

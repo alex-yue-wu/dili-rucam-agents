@@ -62,8 +62,22 @@ def _causes(ruled_out: int = 0, **kw) -> dict:
     for name in (GROUP_I + GROUP_II)[:ruled_out]:
         flags[name] = "ruled_out"
     flags.update(kw)
-    flags.setdefault("g1", sum(flags[n] == "ruled_out" for n in GROUP_I))
+    # v4 counts a Group I cause as excluded unless it is documented present.
+    flags.setdefault("g1", sum(flags[n] != "present" for n in GROUP_I))
     return flags
+
+
+def _causes_g1(g1: int, *, group_ii_present: bool = True, **kw) -> dict:
+    """A checklist whose arithmetic gives exactly this `g1`.
+
+    v4 counts a Group I cause as excluded unless it is documented present, so
+    a target `g1` is reached by marking `6 - g1` of them present. Ruling out
+    `g1` of them, which is what v3 needed, now gives 6.
+    """
+    flags: dict[str, str] = {name: "present" for name in GROUP_I[: 6 - g1]}
+    if group_ii_present:
+        flags[GROUP_II[0]] = "present"
+    return _causes(**{**flags, **kw})
 
 
 def _pre_flight() -> dict:
@@ -183,25 +197,32 @@ def test_g1_mismatch_is_rejected():
         RucamAssessment.model_validate(_assessment(item_5_causes=causes))
 
 
-def test_g1_counts_only_ruled_out():
+def test_g1_counts_every_group_i_cause_not_documented_present():
+    """Only `present` subtracts from g1; the other two statuses both count.
+
+    v4 excludes a cause unless the bundle documents it as present, so a cause
+    nobody tested counts toward g1 exactly as a cause with a negative test
+    does. `ruled_out` and `not_documented` are still recorded apart, which is
+    what keeps a finished run re-scorable under the stricter v3 reading
+    without calling any model again.
+    """
     causes = _causes(
         hepatitis_a="ruled_out",
         hepatitis_b="not_documented",
         hepatitis_c="present",
         biliary_obstruction="ruled_out",
-        underlying_disease="ruled_out",
+        underlying_disease="present",
         acute_viral_infection="ruled_out",
-        g1=2,
+        g1=5,
     )
     parsed = ItemFiveCauses.model_validate(causes)
-    assert parsed.g1 == 2
+    assert parsed.g1 == 5
     assert parsed.hepatitis_c is CauseStatus.PRESENT
-    # Group II flags must not inflate g1
-    with pytest.raises(ValidationError, match="g1"):
-        ItemFiveCauses.model_validate({**causes, "g1": 4})
-    # nor may present or not_documented count
-    with pytest.raises(ValidationError, match="g1"):
-        ItemFiveCauses.model_validate({**causes, "g1": 3})
+    # A present Group II category lowers g2 and never g1.
+    assert parsed.group_ii_ruled_out is False
+    for wrong in (4, 6):
+        with pytest.raises(ValidationError, match="g1"):
+            ItemFiveCauses.model_validate({**causes, "g1": wrong})
 
 
 def test_g1_has_no_default():
@@ -386,41 +407,41 @@ def test_onset_day_has_no_day_zero():
 
 
 @pytest.mark.parametrize(
-    "ruled_out, group_ii, expected",
+    "g1, group_ii_present, expected",
     [
-        (6, True, 2),  # g1 = 6 and both Group II -> +2
-        (6, False, 1),  # g1 = 6 alone -> +1
-        (5, False, 0),
-        (4, False, 0),
-        (3, False, -2),
-        (0, False, -2),
+        (6, False, 2),  # g1 = 6 and neither Group II present -> +2
+        (6, True, 1),  # g1 = 6 alone -> +1
+        (5, True, 0),
+        (4, True, 0),
+        (3, True, -2),
+        (0, True, -2),
     ],
 )
-def test_item_five_rung_follows_the_printed_procedure(ruled_out, group_ii, expected):
-    flags = {name: "not_documented" for name in GROUP_I + GROUP_II}
-    for name in GROUP_I[:ruled_out]:
-        flags[name] = "ruled_out"
-    if group_ii:
-        for name in GROUP_II:
-            flags[name] = "ruled_out"
-    causes = ItemFiveCauses.model_validate(_causes(**flags))
+def test_item_five_rung_follows_the_printed_procedure(g1, group_ii_present, expected):
+    causes = ItemFiveCauses.model_validate(
+        _causes_g1(g1, group_ii_present=group_ii_present)
+    )
 
+    assert causes.g1 == g1
     assert item_five_rung(causes) == expected
 
 
 def test_a_stated_item_five_score_never_beats_its_own_checklist():
     """The regression this exists for, from the run of 2026-11-12.
 
-    One analyst of five marked `underlying_disease` as `not_documented` -- so
-    `g1 = 6` without Group II, which the sheet scores +1 -- and then claimed
-    +2. Every check passed, because 2 is a legal item-5 score and nothing
-    compared it with the checklist beside it. Its total read 8 where the sheet
-    gives 7.
+    One analyst of five stated +2 beside a checklist the sheet scores +1.
+    Every check passed, because 2 is a legal item-5 score and nothing compared
+    it with the checklist beside it. Its total read 8 where the sheet gives 7.
+
+    v4 reaches that shape differently. Under v3 a `not_documented` on
+    `underlying_disease` was enough to make `g2` false; v4 excludes a cause
+    nothing reports as present, so `g2` is false only where a Group II
+    category is documented present.
     """
     assessment = RucamAssessment.model_validate(
         _assessment(
             item_5_causes=_causes(
-                6, underlying_disease="not_documented", acute_viral_infection="ruled_out"
+                underlying_disease="present", acute_viral_infection="ruled_out"
             ),
             other_causes_excluded=_item(2),
         )
@@ -476,10 +497,16 @@ def test_minus_three_stands_where_a_cause_is_documented_present():
 
 
 def test_minus_three_falls_through_when_no_cause_is_present():
-    """-3 with nothing documented present is unreachable on the sheet."""
+    """-3 with nothing documented present is unreachable on the sheet.
+
+    The claim is discarded and the arithmetic takes its place. Nothing here is
+    present, so g1 is 6 and neither Group II category is present either, which
+    the sheet scores +2. A claimed -3 landing on a derived +2 is the widest
+    gap the derivation closes.
+    """
     assessment = RucamAssessment.model_validate(
         _assessment(item_5_causes=_causes(5), other_causes_excluded=_item(-3))
     )
 
     assert has_cause_documented_present(assessment.item_5_causes) is False
-    assert item_scores(assessment)["other_causes_excluded"] == 0
+    assert item_scores(assessment)["other_causes_excluded"] == 2

@@ -21,6 +21,7 @@ from test_rucam_assessment import (
     PRE_FLIGHT_FIELDS,
     _assessment,
     _causes,
+    _causes_g1,
     _item,
 )
 
@@ -266,7 +267,7 @@ def test_placeholder_phrase_is_defused_without_changing_its_words():
 
 def test_pre_flight_claims_that_disagree_are_shown_beside_the_computed_values():
     data = _assessment(
-        item_5_causes=_causes(3),
+        item_5_causes=_causes_g1(3),
         **{name: _item(score) for name, score in _SCORES.items()},
     )
     data["pre_flight"] = {
@@ -290,7 +291,7 @@ def test_pre_flight_claims_that_disagree_are_shown_beside_the_computed_values():
 
 def test_pre_flight_claims_that_agree_are_left_alone():
     data = _assessment(
-        item_5_causes=_causes(3),
+        item_5_causes=_causes_g1(3),
         **{name: _item(score) for name, score in _SCORES.items()},
     )
     data["pre_flight"] = {
@@ -333,7 +334,7 @@ def test_sections_b_and_c_carry_the_derived_item_five_score():
     the derived one left Section C contradicting itself, which the legacy
     report validator rejects as `score_sum_mismatch`.
     """
-    assessment, scored = _build(item_5_causes=_causes(3))
+    assessment, scored = _build(item_5_causes=_causes_g1(3))
 
     report = _render(assessment, scored)
     section_b = report.split("## SECTION B")[1].split("## SECTION C")[0]

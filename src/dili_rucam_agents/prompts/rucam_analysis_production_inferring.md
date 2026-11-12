@@ -50,17 +50,30 @@ their point values are unchanged from the 1993 sheet. Section 0 only fixes how
 borderline and incompletely reported cases resolve, so that two analysts reading
 the same case bundle reach the same score.
 
-v4 differs from v3 in two places, both of which can move a score. Item 4's
-membership test is now stated exhaustively: a co-drug stopped inside the
+v4 differs from v3 in three places, each of which can move a score.
+
+Item 5 excludes a cause unless the bundle documents it as present. v3 asked for
+a specific negative per cause and held that silence is not exclusion, which
+needed a fresh ruling for every shape of sentence a case report uses --
+unquantified alcohol, an ultrasound silent on the ducts, two of three
+herpesviruses tested. The item asks whether another explanation is in play, so
+only a positive answers it. This raises item 5 on a case with an incomplete
+workup, and it is the largest single change in v4.
+
+Item 5's score is also computed from the Group I / Group II checklist in the
+same reply instead of being taken as stated, so a checklist and a stated score
+that disagree resolve to the checklist. The arithmetic is the sheet's own steps
+2-5 and is itself unchanged.
+
+Item 4's membership test is stated exhaustively: a co-drug stopped inside the
 lookback window stays concomitant however it came to be stopped, a drug first
 started after `onset_date` is excluded on that window rather than on the
 readministration rule, and a drug the bundle names outranks a blanket "no
-medications" statement. Item 5's score is computed from the Group I / Group II
-checklist in the same reply instead of being taken as stated, so a checklist
-and a stated score that disagree resolve to the checklist; the arithmetic is
-the sheet's own steps 2-5 and is itself unchanged. A v3 score on a case with a
-discontinued co-drug, a blanket medication denial, or a stated item 5 score off
-its own checklist is not comparable with a v4 score.
+medications" statement.
+
+A v3 score is not comparable with a v4 score on any case with an incomplete
+cause workup, a discontinued co-drug, a blanket medication denial, or a stated
+item 5 score off its own checklist.
 
 v3 differs from v2 in exactly one rule: latency from a dose of the suspect drug
 is numbered from 1, so the calendar day of the dose is Day 1 (D2). Item 1's day
@@ -361,41 +374,54 @@ Score the **single worst** remaining co-drug, never a sum:
 
 ### 5) Exclusion of other causes -- score one rung (-3 to +2)
 
-**A cause counts as "ruled out" only when the case bundle contains a specific
-negative test result, a specific normal imaging statement, or an explicit
-statement that the cause was absent.** Silence is not exclusion. The year of
-publication is irrelevant: a test that did not exist at the time is simply not
-documented, and no allowance is made for that.
+**A cause is excluded unless the case bundle documents it as present.** This
+item asks whether another explanation is in play, not whether a test was run,
+so a cause the case says nothing about is excluded: nothing in the case points
+to it. Do not require a specific negative, and do not reason from how thorough
+the workup looks. The year of publication is therefore irrelevant in both
+directions -- a test that did not exist at the time reported nothing positive,
+and excludes its cause exactly as any other silence does.
 
-**Group I -- exactly these six.** Count one for each that is ruled out:
+Only a positive blocks exclusion. A cause is **present** when the bundle
+reports it as diagnosed, or reports a result that is itself positive for it.
+A cause the bundle merely lists as considered, or raises and leaves
+unresolved, is not present.
 
-| # | Cause | Counts as ruled out when the bundle reports |
+Each table below therefore lists what makes a cause **present**. Everything
+else is excluded.
+
+**Group I -- exactly these six.** Count one for each that is **not** present:
+
+| # | Cause | Counts as present when the bundle reports |
 | --- | --- | --- |
-| 1 | Hepatitis A | anti-HAV IgM negative, or acute HAV explicitly excluded |
-| 2 | Hepatitis B | HBsAg and anti-HBc IgM negative, or acute HBV explicitly excluded |
-| 3 | Hepatitis C | anti-HCV or HCV RNA negative, or HCV explicitly excluded |
-| 4 | Biliary obstruction | ultrasound, CT, MRCP or ERCP showing no obstruction |
-| 5 | Alcoholism | intake documented as absent or below the item-3 threshold |
-| 6 | Recent hypotension, shock or hepatic ischaemia | documented absent in the 2 weeks before `onset_date` |
+| 1 | Hepatitis A | anti-HAV IgM positive, or acute HAV diagnosed |
+| 2 | Hepatitis B | HBsAg or anti-HBc IgM positive, or acute HBV diagnosed |
+| 3 | Hepatitis C | anti-HCV or HCV RNA positive, or HCV diagnosed |
+| 4 | Biliary obstruction | imaging showing obstruction, duct dilatation or an obstructing lesion |
+| 5 | Alcoholism | intake at or above the item-3 threshold, or alcoholic liver disease diagnosed |
+| 6 | Recent hypotension, shock or hepatic ischaemia | a documented episode in the 2 weeks before `onset_date` |
 
-**Group II -- exactly these two categories.** Both must be ruled out for the +2
+**Group II -- exactly these two categories.** Neither may be present for the +2
 rung:
 
 - **II(a)** complication of an underlying disease -- autoimmune hepatitis,
   sepsis, chronic HBV or HCV, PBC, PSC, Wilson disease, haemochromatosis,
-  coeliac disease, acute hepatitis E: ruled out when the relevant serology,
-  imaging or histology is reported negative, or the bundle explicitly excludes
-  it.
-- **II(b)** acute CMV, EBV or HSV infection: ruled out when the corresponding
-  serology or PCR is reported negative.
+  coeliac disease, acute hepatitis E: present when one of these is reported as
+  diagnosed, or as the likely explanation of the injury.
+- **II(b)** acute CMV, EBV or HSV infection: present when the corresponding
+  serology or PCR is reported positive.
 
-Hepatitis E is **not** a Group I cause in this rules version. A negative HEV
-result is recorded under II(a) and does not change the Group I count.
+Hepatitis E is **not** a Group I cause in this rules version. An HEV result is
+recorded under II(a) and does not change the Group I count.
 
-**Counting procedure.** Let `g1` be the number of Group I causes ruled out (0-6)
-and `g2` be true when both Group II categories are ruled out. Before stating the
-score, print the six Group I lines and the two Group II lines, each marked
-`ruled out` or `not documented`, followed by `g1 = <n>`. Then:
+**Counting procedure.** Let `g1` be the number of Group I causes **not**
+documented present (0-6) and `g2` be true when neither Group II category is
+documented present. Before stating the score, print the six Group I lines and
+the two Group II lines, each marked `present`, `ruled out` or `not
+documented`, followed by `g1 = <n>`. Use `ruled out` where the bundle reports a
+specific negative and `not documented` where it says nothing either way; both
+count as excluded here, so the choice between them does not move your score,
+but record it accurately. Then:
 
 1. a cause in Group I or II is documented as present and is a highly probable
    explanation of the injury -> **-3**
@@ -542,8 +568,14 @@ These are the resolutions this rules version requires. Follow them exactly.
 | Last dose 1 June, onset 16 June, hepatocellular | `onset_day` = 16 -> time-incompatible -> D7 |
 | Age exactly 55 | >= 55 -> **+1** |
 | "Moderate social drinking", unquantified | threshold not shown -> **0** for the alcohol sub-item |
-| Group I: HAV, HBV and obstruction excluded; HCV, alcohol and ischaemia not mentioned | g1 = 3 -> **-2** |
-| Group I all six excluded; CMV/EBV/HSV not mentioned | g1 = 6, g2 false -> **+1** |
+| Group I: HAV, HBV and obstruction excluded; HCV, alcohol and ischaemia not mentioned | none reported present -> g1 = 6 |
+| Group I all six non-present; CMV/EBV/HSV not mentioned | g2 true -> **+2** |
+| "No history of alcohol abuse", no intake figure | row 5 not present -> excluded (item 3 still scores 0) |
+| Ultrasound reports patent vessels and no steatosis, silent on the ducts | nothing reports obstruction -> row 4 excluded |
+| EBV and CMV negative, HSV never mentioned | neither present -> II(b) excluded |
+| Autoimmune hepatitis named in the differential and left unresolved | considered is not present -> excluded |
+| Chronic hepatitis B reported as the patient's standing diagnosis | II(a) present -> `g2` false |
+| Hepatitis A reported as acute and the likely cause | row 1 present -> g1 <= 5, and step 1's -3 is in reach |
 | Suspect drug entry: tier `dilirank_v2`, class vMost-DILI-concern | item 6 = **+2** |
 | Suspect drug entry: tier `dilirank_v2`, class Ambiguous-DILI-concern | item 6 = **+1** |
 | Suspect drug entry: tier `dailymed_label`, section Adverse reactions | item 6 = **+1** |
