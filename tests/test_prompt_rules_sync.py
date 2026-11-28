@@ -334,7 +334,7 @@ def test_prompt_score_tables_match_the_resolver_constants():
 def test_the_version_note_says_what_v4_moved():
     """A tag only buys attribution if the prompt says what changed under it."""
     for name, text in _prompt_texts().items():
-        assert "v4 differs from v3 in three places" in text, name
+        assert "v4 differs from v3 in four places" in text, name
         assert "is not comparable with a v4 score" in text, name
 
 
@@ -448,3 +448,51 @@ def test_item_3_still_wants_a_quantified_alcohol_intake():
             "| Alcoholism | intake at or above the item-3 threshold, or "
             "alcoholic liver disease diagnosed |"
         ) in text, name
+
+
+def test_a_stated_latency_duration_converts_to_the_next_day_number():
+    """Day N = stated_days + 1, in the phrasing a case report actually uses.
+
+    The conversion rule was already in D2 and already correct. On case
+    27747729 one analyst of five still read "four days after initiation of
+    enoxaparin" as Day 4 and scored +1, where the other four read Day 5 and
+    scored +2 -- and both rungs are right for the `onset_day` each declared,
+    so nothing downstream could have caught it. Its own rationale had said
+    Day 5 one sentence earlier.
+
+    What was missing was a worked row. Appendix B covered two dates, a sub-day
+    interval and bare Day numbers, but not a stated whole-day interval, which
+    is how most case reports give latency.
+    """
+    for name, text in _prompt_texts().items():
+        assert "`Day N = stated_days + 1`" in text, name
+        assert 'is **Day 5, not Day 4**' in text, name
+        assert "always one higher" in text, name
+
+
+def test_the_bundles_own_day_numbers_are_not_latency_day_numbers():
+    """The scale the analysts actually reasoned on, and never declared.
+
+    Every analyst on case 27747729 wrote its anchor in the bundle's own terms
+    ("first enoxaparin dose on case report day 1"). The two scales coincided
+    there, because the dose fell on the bundle's day 1, so nothing in the run
+    exposed the conflation -- but it is one rung wide as soon as a dose lands
+    on any later narrated day.
+    """
+    for name, text in _prompt_texts().items():
+        assert (
+            "**The case bundle's own day numbers are not `Day N`.**" in text
+        ), name
+        assert "`Day N = (onset's own day - the dose's own day) + 1`" in text, name
+        assert "coincide only when the dose fell on the bundle's own day 1" in text, name
+
+
+def test_appendix_b_resolves_the_stated_interval_boundary():
+    for name, text in _prompt_texts().items():
+        appendix_b = text.split("## APPENDIX B", 1)[1].split("## APPENDIX C", 1)[0]
+        for row in (
+            "`onset_day` = 4 + 1 = 5, inside Day 5-90 -> **+2**",
+            "`onset_day` = 3 + 1 = 4, inside Day 1-4 -> **+1**",
+            "`onset_day` = (6 - 3) + 1 = 4, never Day 6",
+        ):
+            assert row in appendix_b, f"{name} omits the item 1 row {row!r}"

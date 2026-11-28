@@ -260,9 +260,10 @@ Strict JSON with injury pattern, R-ratio, itemized scores, total score, and cate
   section, and the one escalation that follows it runs with a wider budget.
 - `rules_version` is `RUCAM_DananBenichou1993_modified_sheet_v4`. A tag is
   retired, never reused, and the prompt itself records what each bump moved, so
-  a score always carries the rules that produced it. v4 covers three changes,
+  a score always carries the rules that produced it. v4 covers four changes,
   each of which can move a score: item 5's exclusion principle and its
-  derivation above, and item 4's membership test below. Item 5's is the largest
+  derivation above, and item 4's membership test and item 1's day scales
+  below. Item 5's is the largest
   -- it raises the item on any case with an incomplete cause workup, so a v4
   total runs above the published RUCAM score the ground-truth step reads for
   the same case. The frozen core is delimited by `<!-- BEGIN SHARED RUCAM CORE -->`
@@ -286,6 +287,18 @@ Strict JSON with injury pattern, R-ratio, itemized scores, total score, and cate
   of item 1 instead of falling off the sheet as day 0. Elapsed-day durations that
   are not anchored on a dose -- item 2's clock from the peak, item 4's lookback
   window -- stay elapsed and are not renumbered.
+- **Three day scales meet in item 1 and none of them is the others.** A stated
+  duration converts as `Day N = stated_days + 1`, so "four days after the first
+  dose" is Day 5. A case bundle's own narrated day numbers count from its own
+  reference, usually admission, so they convert as
+  `Day N = (onset's own day - the dose's own day) + 1` and coincide with `Day N`
+  only when the dose fell on the bundle's own day 1. Both appear in Appendix B
+  as worked rows, because the conversion rule being correct and stated twice was
+  not enough on its own: one analyst of five read "four days after initiation"
+  as Day 4 while its own rationale said Day 5, and since each rung was right for
+  the `onset_day` its author declared, nothing downstream could catch it. Item
+  1's rung is **not** derived for the same reason -- the disagreement lives in
+  `onset_day`, upstream of every field code could check it against.
 - Ingestion, masking and the item 6 evidence cascade must be testable without
   live API calls.
 - The DILIrank tier stays offline. The DailyMed and PubMed tiers are consulted

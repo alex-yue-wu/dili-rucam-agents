@@ -50,7 +50,7 @@ their point values are unchanged from the 1993 sheet. Section 0 only fixes how
 borderline and incompletely reported cases resolve, so that two analysts reading
 the same case bundle reach the same score.
 
-v4 differs from v3 in three places, each of which can move a score.
+v4 differs from v3 in four places, each of which can move a score.
 
 Item 5 excludes a cause unless the bundle documents it as present. v3 asked for
 a specific negative per cause and held that silence is not exclusion, which
@@ -70,6 +70,14 @@ lookback window stays concomitant however it came to be stopped, a drug first
 started after `onset_date` is excluded on that window rather than on the
 readministration rule, and a drug the bundle names outranks a blanket "no
 medications" statement.
+
+Item 1 gains one rule and one clarification. The rule: a case bundle's own day
+numbers are not `Day N`, so a narrated "day 6" is converted against the day the
+anchor dose fell on rather than carried across, which moves a score wherever
+that dose did not fall on the bundle's own day 1. The clarification is that
+`Day N = stated_days + 1` was already D2's and is unchanged; what it lacked was
+a worked row in the phrasing case reports use, so "four days after the first
+dose" now appears in Appendix B as Day 5 beside "three days after" as Day 4.
 
 A v3 score is not comparable with a v4 score on any case with an incomplete
 cause workup, a discontinued co-drug, a blanket medication denial, or a stated
@@ -119,8 +127,18 @@ and a convention here appear to conflict, the convention wins.
   `days = later_date - earlier_date`, counting no anchor day. Item 2's clock from
   the peak and item 4's lookback window before `onset_date` are durations in this
   sense, not `Day N` numbers, and this rule does not renumber them.
-- Convert a stated duration to a `Day N` by adding the anchor day: a dose on
-  1 March with onset "after 3 days" is Day 4.
+- Convert a stated duration to a `Day N` by adding the anchor day:
+  `Day N = stated_days + 1`. A dose on 1 March with onset "after 3 days" is
+  Day 4, and an onset "four days after the first dose" is **Day 5, not Day 4**.
+  The stated number is an elapsed duration and the `Day N` it lands on is
+  always one higher, so carrying the stated number straight into `onset_day`
+  loses a day and can cross a rung boundary.
+- **The case bundle's own day numbers are not `Day N`.** A bundle narrating
+  "day 1", "hospital day 4" or "on the third hospital day" counts from its own
+  reference, usually admission, which is rarely the day of the dose. Place
+  `onset_date` and the anchor dose on the bundle's own scale first, then
+  convert: `Day N = (onset's own day - the dose's own day) + 1`. The two scales
+  coincide only when the dose fell on the bundle's own day 1.
 - Convert stated durations with: 1 week = 7 days, 1 month = 30 days, 1 year =
   365 days.
 - A number carrying an approximation word ("about 2 weeks", "~14 days",
@@ -559,6 +577,9 @@ These are the resolutions this rules version requires. Follow them exactly.
 | Hepatocellular; "liver tests normal within 3 months" | [0, 90] spans +3/+2/0 -> lowest -> **0** |
 | First dose 2 May, pruritus 2 June, initial course | `onset_day` = 32, inside Day 5-90 -> **+2** |
 | Symptoms 6 hours after the first dose, initial course | `onset_day` = 1, inside Day 1-4 -> **+1** |
+| Onset "four days after the first dose", hepatocellular initial | `onset_day` = 4 + 1 = 5, inside Day 5-90 -> **+2** |
+| Onset "three days after the first dose", hepatocellular initial | `onset_day` = 3 + 1 = 4, inside Day 1-4 -> **+1** |
+| Bundle's own day 3 holds the first dose and its day 6 the onset | `onset_day` = (6 - 3) + 1 = 4, never Day 6 |
 | Symptoms 6 hours after the first dose, subsequent course | `onset_day` = 1, inside Day 1-15 -> **+2** |
 | Onset on Day 5, initial course | inside Day 5-90 -> **+2** |
 | Onset on Day 4, initial course | Day 1-4 -> **+1** |
