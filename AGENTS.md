@@ -263,10 +263,13 @@ Strict JSON with injury pattern, R-ratio, itemized scores, total score, and cate
   a score always carries the rules that produced it. v4 covers four changes,
   each of which can move a score: item 5's exclusion principle and its
   derivation above, and item 4's membership test and item 1's day scales
-  below. Item 5's is the largest
-  -- it raises the item on any case with an incomplete cause workup, so a v4
-  total runs above the published RUCAM score the ground-truth step reads for
-  the same case. The frozen core is delimited by `<!-- BEGIN SHARED RUCAM CORE -->`
+  below. Item 5's raises the item wherever the cause workup is incomplete and
+  item 4's lowers it wherever a co-drug sits in the window, so a v4 total does
+  **not** move one way against the published RUCAM score the ground-truth step
+  reads for the same case; which of the two dominates is a property of the case.
+  Projecting all four changes onto the v3 replies for the two reproducibility
+  cases, 18955802 rises and 27747729 falls, so the published score bounds a v4
+  total in neither direction. The frozen core is delimited by `<!-- BEGIN SHARED RUCAM CORE -->`
   and `<!-- END SHARED RUCAM CORE -->`, whose labels no longer carry a version
   suffix -- a region label that has to be bumped in lockstep with the rules tag
   buys nothing a diff of the region does not already show.
@@ -282,6 +285,25 @@ Strict JSON with injury pattern, R-ratio, itemized scores, total score, and cate
   continued throughout has not been readministered. Item 4's score is **not**
   derived the way item 5's is: the reply carries no structured co-drug
   checklist, only prose, so there is nothing to compute a rung from.
+- **The two dates cannot see drug class, and on a same-class predecessor they
+  over-penalise.** Case 27747729 is the worked instance: the patient was started
+  on a heparin drip and "soon converted" to enoxaparin, the suspect drug.
+  Heparin therefore started before `onset_date` and stopped well inside the
+  15-day window, so it is concomitant, and the cascade scores Heparin sodium
+  (DILIrank LT01426, vLess-DILI-concern) `+2`, which lands item 4 on the *known
+  hepatotoxin with compatible time to onset* rung at `-2`. Two points leave the
+  total for the predecessor of the same pharmacologic class and the same
+  mechanism as the suspect drug -- one continuous anticoagulant exposure rather
+  than a competing explanation that would exonerate enoxaparin, which is what
+  item 4's penalty is for. v4 keeps the rung anyway: it is what the printed sheet
+  says for those dates and that DILIrank class, and a class carve-out is not
+  something a two-date test can express. It is recorded because it is systematic
+  and not a one-case artifact -- any case whose suspect drug replaced a
+  same-class predecessor inside the window loses the same two points. On this
+  case the published score is out of reach regardless: item 3 is 0 (the patient
+  is 45 with no alcohol history) and item 7 is 0 (no readministration), while
+  items 1, 2, 5 and 6 are already at their maxima, so 9 is the documented
+  ceiling against a published 10 that the paper asserts without an itemisation.
 - Latency from a dose of the suspect drug is numbered from 1: the calendar day of
   the dose is Day 1, so an onset on the day of the dose lands on a printed rung
   of item 1 instead of falling off the sheet as day 0. Elapsed-day durations that
